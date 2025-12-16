@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gemini Chatbot - Elegant</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@2.5.7/dist/purify.min.js"></script>
+  <style>
+    /* Reset and Base Styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #1c3732 0%, #2e4d46 100%);
+      color: #333;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Main Container */
+    .container {
+      width: 95%;
+      max-width: 800px;
+      height: 95vh;
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      transform: scale(0.98);
+      transition: transform 0.3s ease-in-out;
+    }
+    .container:hover {
+        transform: scale(1.0);
+    }
+
+    /* --- UPDATE HEADER CSS --- */
+    header {
+      background: linear-gradient(90deg, #66bb6a 0%, #66bb6a 100%);
+      color: #ffffff;
+      padding: 20px 25px;
+      font-size: 1.5em;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between; /* Memisahkan Judul dan Tombol X */
+      border-bottom: 3px solid #1c3732;
+    }
+
+    /* Pembungkus Judul agar ikon robot dan teks tetap menyatu */
+    .header-title {
+        display: flex;
+        align-items: center;
+    }
+
+    .header-title i {
+        margin-right: 10px;
+        color: #f3fcff;
+    }
+
+    /* Tombol Close (X) */
+    .close-btn {
+        color: white;
+        text-decoration: none;
+        font-size: 1.2rem;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 50%;
+        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.1); /* Background transparan halus */
+    }
+
+    .close-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: rotate(90deg); /* Efek putar saat di-hover */
+    }
+    /* ------------------------- */
+
+    /* Chatbox Area */
+    #chatbox {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      background: #fcfdfe;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    #chatbox::-webkit-scrollbar {
+        width: 8px;
+    }
+    #chatbox::-webkit-scrollbar-thumb {
+        background-color: #66bb6a;
+        border-radius: 10px;
+    }
+
+    /* Message Bubbles */
+    .message {
+      max-width: 80%;
+      padding: 14px 20px;
+      border-radius: 22px;
+      line-height: 1.5;
+      opacity: 0;
+      animation: slideIn 0.5s forwards;
+      font-size: 15px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.08);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #60be3b;
+      color: white;
+      border-bottom-right-radius: 6px;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: #dff2e2;
+      color: #1c3732;
+      border-bottom-left-radius: 6px;
+      transition: all 0.3s ease;
+    }
+
+    /* Rich Content Styling (Bot) */
+    .bot table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 10px 0;
+      font-size: 14px;
+    }
+    .bot th {
+        background-color: #d1e5f4;
+        font-weight: 600;
+    }
+    .bot th, .bot td {
+      border: 1px solid #c8dae7;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .bot code {
+      background: #d1e5f4;
+      color: #1a252f;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+    }
+    .bot pre {
+      background: #1a252f;
+      color: #ffffff;
+      padding: 15px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 10px 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .bot h1, .bot h2, .bot h3 {
+        padding-top: 10px;
+        margin-bottom: 5px;
+        color: #721e59;
+    }
+
+    /* Typing Indicator */
+    .typing {
+      align-self: flex-start;
+      background: #dff2e2;
+      padding: 12px 18px;
+      border-radius: 22px;
+      font-size: 15px;
+      color: #60be3b;
+      display: none;
+    }
+    .typing i {
+      margin: 0 2px;
+      animation: blink 1.4s infinite both;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    /* Footer Input Area */
+    footer {
+      display: flex;
+      padding: 15px 25px;
+      background: #ffffff;
+      border-top: 1px solid #e0e0e0;
+    }
+    #message {
+      flex: 1;
+      padding: 12px 20px;
+      border: 2px solid #e0e0e0;
+      border-radius: 30px;
+      outline: none;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+    #message:focus {
+        border-color: #60be3b
+    }
+
+    button {
+      background: #60be3b;
+      color: white;
+      border: none;
+      padding: 0 25px;
+      margin-left: 15px;
+      border-radius: 30px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button:hover {
+      background: #005a8a;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+        <div class="header-title">
+            <i class="fas fa-robot"></i> Chatbot Recycling
+        </div>
+        <a href="index.html" class="close-btn" title="Kembali ke Home">
+            <i class="fas fa-times"></i>
+        </a>
+    </header>
+    <div id="chatbox"></div>
+    <div class="typing">
+      <i class="fas fa-circle"></i>
+      <i class="fas fa-circle"></i>
+      <i class="fas fa-circle"></i>
+    </div>
+    <footer>
+      <input type="text" id="message" placeholder="Tanya sesuatu..." />
+      <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+    </footer>
+  </div>
+
+  <script>
+    // Initialize Mermaid
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'default',
+      securityLevel: 'loose'
+    });
+
+    const chatbox = document.getElementById("chatbox");
+    const typing = document.querySelector(".typing");
+    const input = document.getElementById("message");
+    const sendButton = document.querySelector("footer button");
+    let isSending = false; // Flag untuk mencegah double submit
+
+    function addMessage(text, sender) {
+      const msg = document.createElement("div");
+      msg.className = `message ${sender}`;
+
+      // Convert Markdown to HTML
+      let html = marked.parse(text);
+
+      // Sanitize HTML to prevent XSS
+      html = DOMPurify.sanitize(html);
+
+      msg.innerHTML = html;
+      chatbox.appendChild(msg);
+
+      // Render Mermaid diagrams inside this message
+      if (html.includes('mermaid')) {
+        mermaid.run({
+          nodes: [msg],
+          suppressErrors: false
+        }).catch(console.error);
+      }
+
+      // Animation
+      setTimeout(() => {
+        msg.style.transform = "translateY(0)";
+      }, 10);
+
+      // Scroll to bottom
+      chatbox.scrollTop = chatbox.scrollHeight;
+    }
+
+    // Enter to send
+    input.addEventListener("keypress", (e) => {
+      if (e.key === "Enter" && !isSending) sendMessage();
+    });
+
+    async function sendMessage() {
+      if (isSending) return; // Mencegah submit ganda
+
+      const userMsg = input.value.trim();
+      if (!userMsg) return;
+
+      // Disable input dan button saat mengirim
+      isSending = true;
+      input.disabled = true;
+      sendButton.disabled = true;
+      sendButton.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`; // Ganti ikon loading
+
+      addMessage(userMsg, "user");
+      input.value = "";
+
+      typing.style.display = "block";
+      chatbox.scrollTop = chatbox.scrollHeight;
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: userMsg }),
+        });
+
+        const data = await res.json();
+        typing.style.display = "none";
+
+        addMessage(data.reply || "Tidak ada balasan yang diterima.", "bot");
+      } catch (err) {
+        typing.style.display = "none";
+        addMessage("❌ Gagal terhubung ke server. Pastikan server.js berjalan.", "bot");
+        console.error(err);
+      } finally {
+        // Enable kembali input dan button
+        isSending = false;
+        input.disabled = false;
+        sendButton.disabled = false;
+        sendButton.innerHTML = `<i class="fas fa-paper-plane"></i>`;
+        input.focus(); // Fokuskan kembali ke input
+      }
+    }
+
+    // Welcome message with examples
+    setTimeout(() => {
+      addMessage(`
+**Selamat Datang di Chatbot Recycling!** 👋
+
+Selamat mencoba!
+      `, "bot");
+    }, 600);
+  </script>
+</body>
+</html>
